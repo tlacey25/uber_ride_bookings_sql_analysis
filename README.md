@@ -12,18 +12,9 @@ This project answers a ride-sharing data analysis case study using MySQL. The da
 
 **Glossary:** *VTAT* is the average time (in minutes) for the driver to reach the pickup location. *CTAT* is the average trip duration (in minutes) from pickup to destination.
 
-## Tools and Techniques
+## Instructions for Use
 
-- MySQL
-- CTEs and subqueries
-- Window functions 
-- Aggregates nested in window functions 
-- Z-score
-- Conditional aggregation and grouping
-
-## How to Use
-
-All queries are in [uber_case_study_queries.sql](https://github.com/tlacey25/uber_ride_bookings_sql_analysis/blob/76aa0a04a9c4b930e973e21f65b4d43fc0d0c12d/uber_case_study_queries.sql), in the same order as the questions below, with my findings written as comments under each query. To run them, load the dataset into MySQL as a table named `uber_bookings_staging2` and run the queries in order. The charts in this README were built from the results reported in those comments.
+All queries are in [uber_case_study_queries.sql](https://github.com/tlacey25/uber_ride_bookings_sql_analysis/blob/76aa0a04a9c4b930e973e21f65b4d43fc0d0c12d/uber_case_study_queries.sql), in the same order as the questions below, with my findings written as comments under each query. To run them, load the dataset into MySQL as a table named `uber_bookings_staging2` and run the queries in order.
 
 ## Key Findings at a Glance
 
@@ -142,7 +133,7 @@ Ranked by fewest pickups above average, the list of 10 starts with Moti Nagar, P
 
 ## Limitations and Next Steps
 
-- **Booking value is gross, not Uber revenue.** Totals use the quoted booking value and do not account for Uber's expenses.
+- **Booking value is gross, not net.** Totals use the quoted booking value and do not account for Uber's expenses.
 - **Repeat customers are rare** (about 1 completed booking per customer), so the VIP analysis rests on a very small group.
 - **Several results are very flat** (similar peak counts every day, near-identical vehicle averages), which can happen with synthetic data.
 
