@@ -1,99 +1,117 @@
-# UBER CASE STUDY PORTFOLIO PROJECT
+# UBER CASE STUDY 
 
 SELECT *
 FROM uber_bookings_staging2;
 
-# What date range does the dataset cover?
+# ----------------------------------------------------BASIC QUESTIONS--------------------------------------------------------------
+
+# B.1) WHAT DATE RANGE DOES THE DATASET COVER?
 
 SELECT MIN(`Date`), MAX(`Date`)
 FROM uber_bookings_staging2;
 
--- The date range spans from 1/1/24 to 12/30/24. 12/31/2024 is the only date that is left out of this data.
+-- The date range covers 1/1/24 to 12/30/24.
 
-# Which month generated the most revenue for Uber?
 
-SELECT MONTHNAME(`Date`) AS `Month`, SUM(`Booking Value`) AS `Sum Value`
+# B.2) WHICH MONTH GENERATED THE MOST REVENUE FOR UBER?
+
+SELECT MONTHNAME(`DATE`) AS `Month`, SUM(`Booking Value`) AS `Total Value`
 FROM uber_bookings_staging2
-WHERE `Booking Status` IN ('Completed','Incomplete')
-GROUP BY MONTHNAME(`Date`)
+GROUP BY 1
 ORDER BY 2 DESC;
 
--- March generated the most revenue for Uber at 4,568,188.
--- Completed and incomplete rides had book value, whereas the cancelled rides did not. 
+-- March generated the most revenue for Uber, at 4,568,188 monetary units. 
 
-# Any outliers in terms of ride distance or booking value?
 
--- Using the Z-Score rule for this question. 
+# B.3) ANY OUTLIERS IN TERMS OF RIDE DISTANCE AND BOOKING VALUE? 
 
--- Ride Distance Outliers
+SELECT COUNT(`Booking Value`), COUNT(`Ride Distance`)
+FROM uber_bookings_staging2;
 
-WITH rd_stats AS 
+WITH distance_cte AS
 	(
-    SELECT AVG(`Ride Distance`) AS mean, STDDEV(`Ride Distance`) AS std
-    FROM uber_bookings_staging2
-	)
-SELECT *,
-    (`Ride Distance` - mean) / NULLIF(std, 0) AS z_score
-FROM uber_bookings_staging2 u 
-CROSS JOIN rd_stats r
-WHERE ABS((u.`Ride Distance` - r.mean) / NULLIF(r.std, 0)) > 3;
+    SELECT 
+		`Ride Distance`,
+		AVG(`Ride Distance`) OVER() AS avg_distance,
+		STDDEV(`Ride Distance`) OVER() AS stdv_distance
+	FROM uber_bookings_staging2
+    )
+SELECT `Ride Distance`, avg_distance, stdv_distance
+FROM distance_cte
+WHERE 
+	ABS(`Ride Distance` - avg_distance) > 3 * stdv_distance;
+    
+-- The Ride Distance column did not return any records that lie outside of 3 standard deviations from the mean. The mean distance was 24.64 and the standard deviation was 14.
 
--- Using z-score logic, there was no data from the Ride Distance column returned that was three standard deviations away from the mean. In other words, there were no outliers here. 
-
--- Booking Value Outliers
-
-WITH bv_stats AS 
+WITH value_cte AS
 	(
-    SELECT ROUND(AVG(`Booking Value`),2) AS mean, ROUND(STDDEV(`Booking Value`),2) AS stdv
-    FROM uber_bookings_staging2
-    WHERE `Booking Status` IN('Completed','Incomplete')
-	)
-SELECT `Booking Value`, stdv, mean,
-    ROUND((`Booking Value` - mean) / NULLIF(stdv, 0),2) AS z_score,
-    COUNT(*) OVER() AS returned_rows
-FROM uber_bookings_staging2 u 
-CROSS JOIN bv_stats b
-WHERE ABS((u.`Booking Value` - b.mean) / NULLIF(b.stdv, 0)) > 3;
+    SELECT 
+        `Booking Value`,
+        AVG(`Booking Value`) OVER() AS avg_value,
+		STDDEV(`Booking Value`) OVER() AS stdv_value
+	FROM uber_bookings_staging2
+    )
+SELECT `Booking Value`, avg_value, stdv_value
+FROM value_cte
+WHERE 
+    ABS(`Booking Value` - avg_value) > 3 * stdv_value;
+    
+-- There were 1444 records that returned outside of 3 standard deviations of the mean (which is only 1.42% of records within booking value). The mean value is 508.30 and the standard deviation is 395.80. 
 
--- In this query, there were 1444 rows that returned outside of three standard deviations from the mean. In terms of booking value, these returned rows are our outliers. This would be less than 1% (exactly 0.96%) of our data, so there is not much impact from these values.
 
-# What are the most popular payment methods?
+# B.4) WHAT ARE THE MOST POPULAR PAYMENT METHODS?
 
-SELECT `Payment Method`, COUNT(`Payment Method`) AS count_pmts
+SELECT `Payment Method`, COUNT(`Booking ID`)
 FROM uber_bookings_staging2
-GROUP BY `Payment Method`
+WHERE `Payment Method` IS NOT NULL
+GROUP BY 1
 ORDER BY 2 DESC;
 
--- UPI was the most popular payment method with 45909 counts, followed by Cash at 25367 counts, then Uber Wallet at 12276.
+-- The most popular payment method is UPI. 
 
-# Where applicable, how does Avg VTAT and Avg CTAT trend against driver rating?
 
-SELECT `AVG VTAT`, `AVG CTAT`, `Driver Ratings`,
-ROUND(AVG(`AVG VTAT`) OVER(),2), ROUND(AVG(`AVG CTAT`) OVER(),2)
+# --------------------------------------------------------INTERMEDIATE QUESTIONS---------------------------------------------------------------
+
+
+# I.1) WHERE APPLICABLE, HOW DOES AVG VTAT AND AVG CTAT TREND AGAINST DRIVER RATING?
+
+-- Utilized the correlation coefficient formula here to calculate any trends between AVG VTAT and AVG CTAT against Driver Ratings.
+
+SELECT
+	(COUNT(*) * SUM(`AVG VTAT` * `Driver Ratings`) - SUM(`AVG VTAT`) * SUM(`Driver Ratings`)) 
+    / SQRT(
+		(COUNT(*) * SUM(`AVG VTAT` * `AVG VTAT`) - POW(SUM(`AVG VTAT`), 2)) *
+		(COUNT(*) * SUM(`Driver Ratings` * `Driver Ratings`) - POW(SUM(`Driver Ratings`), 2))
+	) AS vtat_trend
 FROM uber_bookings_staging2
-WHERE `AVG VTAT` IS NOT NULL AND `AVG CTAT` IS NOT NULL
-ORDER BY 3 DESC;
+WHERE `AVG VTAT` IS NOT NULL AND `Driver Ratings` IS NOT NULL;
 
-SELECT `Driver Ratings`, ROUND(AVG(`AVG VTAT`),2) AS total_avg_vtat, ROUND(AVG(`AVG CTAT`),2) AS total_avg_ctat
+-- For average pickup time, the correlation coefficient calculates to -0.0054, indicating that there is little negative to no correlation to Driver Ratings.
+
+SELECT
+	(COUNT(*) * SUM(`AVG CTAT` * `Driver Ratings`) - SUM(`AVG CTAT`) * SUM(`Driver Ratings`)) 
+    / SQRT(
+		(COUNT(*) * SUM(`AVG CTAT` * `AVG CTAT`) - POW(SUM(`AVG CTAT`), 2)) *
+		(COUNT(*) * SUM(`Driver Ratings` * `Driver Ratings`) - POW(SUM(`Driver Ratings`), 2))
+	) AS ctat_trend
 FROM uber_bookings_staging2
-WHERE `AVG VTAT` IS NOT NULL AND `AVG CTAT` IS NOT NULL AND `Driver Ratings` IS NOT NULL
-GROUP BY `Driver Ratings`
-ORDER BY 1 DESC;
+WHERE `AVG CTAT` IS NOT NULL AND `Driver Ratings` IS NOT NULL;
 
--- There does seem to be a correlation between driver ratings, avg vtat, and avg ctat. There is a trend of shorter pick up times having higher ratings, and when that is paired with shortest times  from pickup destination, it further supports that argument. It does seem that the pick up time is the sole driver in comparison to the trip duration. 
+-- The correlation coefficient for trip duration against driver ratings calculates to 0.00081, proving little positive trend to no trend at all. 
 
-# Which type of vehicles on average have the highest booking value?
 
-SELECT (`Vehicle Type`), AVG(`Booking Value`) AS avg_bv, COUNT(`Vehicle Type`) AS count_vehicles, AVG(`Booking Value`)/AVG(`Ride Distance`) AS avg_value_per_km
+# I.2) WHICH TYPE OF VEHICLES ON AVERAGE HAVE THE HIGHEST BOOKING VALUE?
+
+SELECT (`Vehicle Type`), ROUND(AVG(`Booking Value`),2) AS avg_bv
 FROM uber_bookings_staging2
 GROUP BY `Vehicle Type`
 ORDER BY 2 DESC;
 
 -- The Go Sedans had the highest average booking value at 511.50, followed by Bikes at an average book value at 510.20, and finally, Premier Sedans at an average book value of 509.57. 
 -- All vehicles have an average within 10 monetary units. 
--- Go Sedans also had the highest average booking value per kilometer travelled, at 20.78 per km. 
 
-# Identify the key areas for improvement to reduce customer cancellations.
+
+# I.3) IDENTIFY THE KEY AREAS FOR IMPROVEMENT TO REDUCE CUSTOMER CANCELLATIONS. 
 
 WITH cancellations_cte AS
 	(
@@ -112,56 +130,72 @@ ORDER BY 3 DESC;
 -- There should be a check-in during the pick-up period to either provide assurance to the customer and to keep them up to date. Leaving it up to the driver to take responsibility in messaging the customer themselves can lead to mistakes, lack of communication, etc. 
 -- An incorrect address seems to be a very fixable issue. I think it would help if the driver not only confirms the name of the customer at pickup, but the address of the destination, as well. 
 
-# Is there any correlation between customer satisfaction and the booking value and distance of a ride?
 
-SELECT  `Customer Rating`, AVG(`Booking Value`) AS avg_value, AVG(`Ride Distance`) AS avg_distance
+# I.4) IS THERE ANY CORRELATION BETWEEN CUSTOMER SATISFACTION AND THE BOOKING VALUE OF A RIDE?
+
+SELECT
+	(COUNT(*) * SUM(`Booking Value` * `Customer Rating`) - SUM(`Booking Value`) * SUM(`Customer Rating`)) 
+    / SQRT(
+		(COUNT(*) * SUM(`Booking Value` * `Booking Value`) - POW(SUM(`Booking Value`), 2)) *
+		(COUNT(*) * SUM(`Customer Rating` * `Customer Rating`) - POW(SUM(`Customer Rating`), 2))
+	) AS csat_trend
 FROM uber_bookings_staging2
-WHERE `Customer Rating` IS NOT NULL
-GROUP BY `Customer Rating`
-ORDER BY `Customer Rating` DESC;
+WHERE `Booking Value` IS NOT NULL AND `Customer Rating` IS NOT NULL;
 
--- There doesn't seem to be a correlation between customer satisfaction, book value, or distance. There are a handful of rides that were shorter and cheaper with good ratings and vice versa for bad ratings. I don't believe timeliness and distance tells the entire picture. In our earlier statement, I stand by the argument that pickup time is a big controlling factor in driver ratings. 
+-- Used correlation coefficient calculation here, as well, which returned a coefficient of -0.00029, proving little to no correlation at all. 
 
-# Identify peak booking hours by day of week and the rate of which no drivers can be found.
 
--- Peak Booking Hours by Day
+# ---------------------------------------------------------ADVANCED QUESTIONS------------------------------------------------------------------
 
-WITH peak_bookings_cte AS
+
+
+# A.1) IDENTIFY PEAK BOOKING HOURS BY DAY OF WEEK AND THE RATE OF WHICH NO DRIVERS CAN BE FOUND.
+
+# Peak Booking Hours
+#-------------------------------------------------------------------------------------
+
+WITH peak_bookings_cte AS 
 	(
-	SELECT DAYNAME(`Date`) AS day_of_week,
-    HOUR(`Time`) AS hour_of_day,
-    COUNT(`Booking ID`) AS bookings,
-    ROUND(AVG(`Booking Status` = 'No Driver Found') * 100,2) AS pct_unfound
-	FROM uber_bookings_staging2
-	GROUP BY DAYNAME(`Date`), HOUR(`Time`)
-		)
-SELECT *
-FROM peak_bookings_cte
--- WHERE pct_unfound > 8.5 (remove the comment to run query with WHERE statement. 
-ORDER BY CASE day_of_week
-	WHEN 'Sunday' THEN 1
-	WHEN 'Monday' THEN 2
-	WHEN 'Tuesday' THEN 3
-	WHEN 'Wednesday' THEN 4
-	WHEN 'Thursday' THEN 5
-	WHEN 'Friday' THEN 6
-	WHEN 'Saturday' THEN 7
-	END, pct_unfound DESC;
+    SELECT 
+        DAYNAME(`Date`) AS day_of_week,
+        HOUR(`Time`) AS hour_of_day,
+        COUNT(`Booking ID`) AS bookings
+    FROM uber_bookings_staging2
+    GROUP BY DAYNAME(`Date`), HOUR(`Time`)
+	),
+ranked_bookings_cte AS 
+	(
+    SELECT *,
+	ROW_NUMBER() OVER(PARTITION BY day_of_week ORDER BY bookings DESC) AS ranking
+    FROM peak_bookings_cte
+	)
+SELECT 
+    day_of_week,
+    hour_of_day,
+    bookings
+FROM ranked_bookings_cte
+WHERE ranking = 1
+ORDER BY bookings DESC;
 
--- On Sundays, 18:00 had the most bookings at 1756 counts. 
--- On Mondays, 18:00 had the most bookings at 1835 counts. 
--- On Tuesdays, 18:00 had the most bookings at 1763 counts. 
--- On Wednesday, 18:00 had the most bookings at 1789 counts. 
--- On Thursdays, 18:00 had the most bookings at 1687 counts. 
--- On Fridays, 18:00 had the most bookings of at 1767 counts. 
--- On Saturdays, 18:00 had the most bookings of at 1800 counts. 
+-- The 18th hour of each day during the week had the most bookings, with Monday's having the most bookings out of all days. 
+    
+# 'No Driver Found' Rate
+#---------------------------------------------------------------------------------------
 
--- 18:00 seems to be the busiest time of the day everyday of the week when it comes to uber bookings, with Monday being the highest of all. 
--- The rate of 'No Drivers Found' are highest on Wednesdays at 2:00, with 10.77% of bookings being unfound (195 bookings for that day and hour).
+SELECT
+	SUM(CASE WHEN `Booking Status` = 'No Driver Found' THEN 1 ELSE 0 END) * 100 / COUNT(`Booking Status`) AS `No Driver Found Rate`
+FROM uber_bookings_staging2;
 
-# Identify VIP customers who have a high frequency of bookings and value.
+SELECT COUNT(`Booking Status`)
+FROM uber_bookings_staging2
+WHERE `Booking Status` = 'No Driver Found';
 
-SELECT *
+-- Out of all 150,000 bookings, only 10,500 of them had a 'No Driver Found' status, which calculates to 7% of all bookings.
+
+
+# A.2) IDENTIFY V.I.P CUSTOMERS WHO HAVE A HIGH FREQUENCY OF BOOKINGS AND VALUE.
+
+SELECT `Customer ID`, num_bookings AS `Total Bookings`, sum_bv AS `Total Booking Value`
 FROM 
 	(
     SELECT 
@@ -174,33 +208,24 @@ FROM
     WHERE `Booking Value` IS NOT NULL AND `Booking ID` IS NOT NULL AND `Booking Status` = 'Completed'
     GROUP BY `Customer ID`
     ) AS no_nulls
-WHERE num_bookings > avg_bookings AND sum_bv > avg_bv AND num_bookings > 2
-ORDER BY 2 DESC, 4 DESC;
+WHERE num_bookings > avg_bookings AND sum_bv > avg_bv 
+ORDER BY 2 DESC, 3 DESC;
 
--- I am basing my criteria of VIP members as customers who have above average booking value and above average booking counts with completed rides.
--- The average booking value was 510.67 and the average bookings were 1.00. 
--- There were only three customers with three completed rides. CID7828101 at 4722 booking value, CID8727691 at 1519 booking value, and CID4523979 at 947 booking value. 
+-- There are 361 customers who had above average bookings and above average booking value. The average number of bookings is 1 booking and the average total value is 510.67
 
-# Identify potential areas in which an increase in fleet size can generate more revenue.
+#A.3) IDENTIFY POTENTIAL AREAS IN WHICH AN INCREASE IN FLEET SIZE CAN GENERATE MORE REVENUE.
 
-SELECT *
-FROM
-	(
-	SELECT *,
-	ROUND(AVG(count_pickups) OVER (),0) AS avg_pickups,
-	ROUND(AVG(sum_bv) OVER (),0) AS avg_value
-	FROM 
-		(
-		SELECT `Pickup Location`, COUNT(`Pickup Location`) AS count_pickups, SUM(`Booking Value`) AS sum_bv
-		FROM uber_bookings_staging2
-		GROUP BY `Pickup Location`
-		) AS potential_opportunities
-	) AS potential_opportunities2
-WHERE count_pickups > avg_pickups AND sum_bv < avg_value
-ORDER BY 2,3
-LIMIT 10
+SELECT `Pickup Location`,
+	SUM(`Booking Status` = 'No Driver Found') AS count_ndf,
+    COUNT(*) AS total_bookings,
+    ROUND(AVG(`Booking Status` = 'No Driver Found') * 100, 2) AS pct_ndf
+FROM uber_bookings_staging2
+GROUP BY `Pickup Location`
+HAVING pct_ndf > 8
+ORDER BY 2 DESC
 ;
 
--- I based my criteria on which areas needed the most attention to increase revenues around the average number of pickups (852) and the average booking value (294,581). 
--- The query above returned 22 locations that fell above both average pickups and below average booking value. Of those returned locations, the bottom 10 were Moti Nagar, Patel Chowk, Indirapuram, Sikanderpur, Sonipat, Adarsh Nagar, Anand Vihar, Pulbangash, Chadni Chowk, and Rohini East. These cities are in ascending order from least amount of pickups above the average that fell below average revenue. 
+-- This query returns 18 locations that have more than 8% of bookings with a status of 'No Driver Found' (which is 1% greater than the overall rate for the entire dataset (7%)). 
+-- These are the areas that need the most attention to increase fleet size and meet demand.  
+
 
