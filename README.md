@@ -45,6 +45,8 @@ Bookings run from 1/1/2024 to 12/30/2024. 12/31/2024 is the only date left out.
 
 March had the highest booking value at **4,568,188**. Only completed and incomplete rides carry a booking value (cancelled rides have none), so the query filters to those two statuses.
 
+<img width="840" height="450" alt="Monthly Revenue" src="https://github.com/user-attachments/assets/e3dc75d7-8b33-4e98-a20d-0d21038cdb66" />
+
 ### 3. Are there outliers in ride distance or booking value?
 
 I used the z-score rule (more than 3 standard deviations from the mean) with a CTE that computes the mean and standard deviation, then cross joins it back to the table.
@@ -55,6 +57,8 @@ I used the z-score rule (more than 3 standard deviations from the mean) with a C
 ### 4. What are the most popular payment methods?
 
 UPI was the most popular payment method with **45,909** bookings, followed by Cash (25,367 bookings) and Uber Wallet (12,276 bookings).
+
+<img width="370" height="450" alt="Popular Payment Methods" src="https://github.com/user-attachments/assets/c86196fe-3d2b-4de4-a05d-3a0f19e353db" />
 
 ---
 
@@ -67,6 +71,8 @@ For average pickup time (Avg VTAT), the correlation coefficient calculates to -0
 ### 2. Which vehicle types have the highest average booking value?
 
 Go Sedans led at **511.50**, followed by Bike at 510.20 and Premier Sedan at 509.57. All vehicle types average within 10 monetary units of each other, so average booking value is nearly identical across vehicles.
+
+<img width="325" height="450" alt="Booking Value by Vehicle" src="https://github.com/user-attachments/assets/94374293-9c34-4cbc-818b-7ebe8a79c390" />
 
 ### 3. What are the key areas for improvement to reduce customer cancellations?
 
