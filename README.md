@@ -22,16 +22,16 @@ All queries are in [uber_case_study_queries.sql](https://github.com/tlacey25/ube
 |---|---|---|
 | Basic | Date range | 1/1/2024 to 12/30/2024 |
 | Basic | Top month by booking value | March, at 4,568,188 |
-| Basic | Outliers | None in ride distance; 1,444 booking value outliers (0.96% of data) |
-| Basic | Top payment method | UPI (45,909), then Cash (25,367), then Uber Wallet (12,276) |
-| Intermediate | Wait times vs. driver rating | Shorter pickup times appear to correlate with higher driver ratings |
-| Intermediate | Highest average booking value by vehicle | Go Sedan (511.50, and 20.78 per km); all vehicles within 10 units |
+| Basic | Outliers | None in ride distance; 1,444 booking value outliers (1.42% of dataset) |
+| Basic | Top payment method | UPI, followed by Cash, then Uber Wallet. |
+| Intermediate | Wait times vs. driver rating | Very little to no visible trend. |
+| Intermediate | Highest average booking value by vehicle | Go Sedans, with the remaining vehicles falling within 10 units. |
 | Intermediate | Customer cancellation reasons | Four reasons sit near 22% each; 'AC not working' was the lowest, accounting for 11%  of cancellations.|
 | Intermediate | Customer satisfaction vs. value and distance | No visible correlation |
-| Advanced | Peak booking hour | 18:00 every day, highest on Mondays (1,835 bookings) |
-| Advanced | Highest "No Driver Found" rate | Wednesday at 02:00 (10.77% of 195 bookings) |
-| Advanced | VIP customers | 3 customers with 3 completed rides and above-average booking value |
-| Advanced | Fleet opportunities | 22 pickup locations with above-average pickups but below-average booking value |
+| Advanced | Peak booking hour | 18:00 every day, highest on Mondays (at 1,835 bookings) |
+| Advanced | "No Driver Found" rate | 7% of the dataset returned a 'No Driver Found' booking status. |
+| Advanced | VIP customers | 361 customers with above-average bookings and above-average booking value. |
+| Advanced | Fleet opportunities | 18 pickup locations with bookings that have above-average 'No Driver Found' rates. |
 
 ---
 
@@ -50,11 +50,11 @@ March had the highest booking value at **4,568,188**. Only completed and incompl
 I used the z-score rule (more than 3 standard deviations from the mean) with a CTE that computes the mean and standard deviation, then cross joins it back to the table.
 
 - **Ride distance:** no rows were more than 3 standard deviations from the mean, so there are no outliers.
-- **Booking value:** 1,444 rows fell outside 3 standard deviations, reported as 0.96% of the data. The impact on overall results is small.
+- **Booking value:** 1,444 rows fell outside 3 standard deviations, reported as 1.42% of the data. The impact on overall results is small.
 
 ### 4. What are the most popular payment methods?
 
-UPI was the most popular payment method with **45,909** bookings, followed by Cash (25,367) and Uber Wallet (12,276).
+UPI was the most popular payment method with **45,909** bookings, followed by Cash (25,367 bookings) and Uber Wallet (12,276 bookings).
 
 ---
 
@@ -62,11 +62,11 @@ UPI was the most popular payment method with **45,909** bookings, followed by Ca
 
 ### 1. How do average VTAT and CTAT trend against driver rating?
 
-I averaged VTAT and CTAT for each driver rating. Shorter pickup times appear to go with higher ratings, and shorter trip times point the same way, which supports the pattern. Pickup time looks like the stronger factor of the two.
+For average pickup time (Avg VTAT), the correlation coefficient calculates to -0.0054, indicating that there is little negative to no correlation to Driver Ratings. The correlation coefficient for trip duration (Avg CTAT)  against driver ratings calculates to 0.00081, showing little positive to no correlation at all. 
 
 ### 2. Which vehicle types have the highest average booking value?
 
-Go Sedan led at **511.50**, followed by Bike at 510.20 and Premier Sedan at 509.57. All vehicle types average within 10 monetary units of each other, so average booking value is nearly identical across vehicles. Go Sedan also had the highest booking value per kilometer, at **20.78 per km**.
+Go Sedans led at **511.50**, followed by Bike at 510.20 and Premier Sedan at 509.57. All vehicle types average within 10 monetary units of each other, so average booking value is nearly identical across vehicles.
 
 ### 3. What are the key areas for improvement to reduce customer cancellations?
 
@@ -80,18 +80,13 @@ Share of customer-cancelled bookings by reason:
 | Driver asked to cancel | 21.86% |
 | AC is not working | 11.00% |
 
-The two driver-related reasons (driver not moving toward pickup and driver asked to cancel) together account for about **44%** of customer cancellations, the largest group.
+The two driver-related reasons (driver not moving toward pickup and driver asked to cancel) together account for about **44%** of customer cancellations, the largest group. More data on why the drivers are cancelling would bring more understanding and context as to how that can be improved.
 
-**Recommendations**
-
-- **AC not working:** Require frequent vehicle servicing for Uber drivers, starting at a quarterly basis, to ensure a positive customer experience.
-- **Driver not moving toward pickup:** Add an automated check-in during the pickup window so the customer is reassured and kept up to date.
-- **Wrong address:** Have the driver confirm the customer's name **and** the destination address at pickup.
-- **Driver asked to cancel:** Incorporate collecting data on the reasons drivers are asking to cancel rides for better understanding and minimization of those occurrences. 
+Wrong address and dysfunctional AC units in vehicles are the most controllable reasons for cancellations. Change of plans seem to be the only reason that is uncontrollable.
 
 ### 4. Is customer satisfaction correlated with booking value and ride distance?
 
-There is no visible correlation. Comparing average booking value and ride distance across customer ratings showed no clear pattern. Value and distance don't explain satisfaction; pickup time seems to be a better candidate.
+There is no visible correlation. Comparing average booking value and ride distance across customer ratings showed no clear pattern.
 
 ---
 
@@ -111,42 +106,35 @@ There is no visible correlation. Comparing average booking value and ride distan
 | Friday | 1,767 |
 | Saturday | 1,800 |
 
-**No Driver Found.** The highest rate is on Wednesdays at 02:00, where 10.77% of bookings found no driver. That hour has only 195 bookings across the year (about 21 with no driver), so it is a small sample compared with the roughly 1,800 bookings at the 18:00 peak.
+**No Driver Found.** Out of all 150,000 bookings, only 10,500 of them had a 'No Driver Found' status, which calculates to 7% of all bookings.
 
 ### 2. Who are the VIP customers?
 
-Customers book rarely: the average customer has **1.00** completed bookings with an average total booking value of **510.67**. I defined a VIP as a customer with above-average value, above-average bookings, and more than 2 completed rides. Three customers qualify:
-
-| Customer ID | Completed bookings | Total booking value |
-|---|---|---|
-| CID7828101 | 3 | 4,722 |
-| CID8727691 | 3 | 1,519 |
-| CID4523979 | 3 | 947 |
+Customers book rarely: the average customer has **1.00** completed bookings with an average total booking value of **510.67**. There are 361 customers who had above average bookings and above average booking value together.
 
 ### 3. Where could a larger fleet generate more revenue?
 
-I compared each pickup location against the average number of pickups (852) and the average total booking value (294,581). **22 locations** had above-average pickups but below-average booking value. Pickup counts include every booking attempt, while booking value only exists for rides that happened, so these look like high-demand areas where demand is not converting into rides.
-
-Ranked by fewest pickups above average, the list of 10 starts with Moti Nagar, Patel Chowk, Indirapuram, Sikanderpur, Sonipat, Adarsh Nagar, Anand Vihar, Pulbangash, Chadni Chowk, and Rohini East.
+I compared each pickup location against the "No Driver Found' rate (7%). **18 locations** had more than 8% of bookings with a status of 'No Driver Found'. These are the areas that need the most attention to increase fleet size and meet demand. 
 
 ---
 
-## Limitations and Next Steps
+## Final Remarks
 
-- **Booking value is gross, not net.** Totals use the quoted booking value and do not account for Uber's expenses.
-- **Repeat customers are rare** (about 1 completed booking per customer), so the VIP analysis rests on a very small group.
+**Recommendations for Customer Cancellations**
+
+- **AC not working:** Consider offering vehicle servicing as a perk for Uber drivers to ensure a positive customer experience and consistent maintenance. 
+- **Driver not moving toward pickup:** Add an automated check-in during the pickup window so the customer is reassured and kept up to date.
+- **Wrong address:** Have the driver confirm the customer's name **and** the destination address at pickup before the ride is allowed to proceed.
+- **Driver asked to cancel:** Incorporate collecting data on the reasons drivers are asking to cancel rides for better understanding and minimization of those occurrences. 
+
+**Recommendations for Fleet Opportunities**
+
+- **Consider a promotion or incentive to join in areas of unmet demand** Incentivizing becoming an Uber driver in low-participation areas could spark interest in the community. 
+- **Offer higher payouts to drivers who may be willing to make a further drive** If the supply of drivers cannot be increased, apply more focus on incentivizing current drivers to make a further trip.
 - **Several results are very flat** (similar peak counts every day, near-identical vehicle averages), which can happen with synthetic data.
 
-## Repository Contents
-
-```
-uber-case-study/
-├── README.md
-├── uber_bookings.csv
-├── uber_case_study_queries.sql        # all queries with commentary
-└── uber_case_study_cleaning.sql/      # cleaning processes with commentary  
 ```
 
 ## Author
 
-Tyrus Lacey Jr | (https://www.linkedin.com/in/tyruslaceyjr/)
+Tyrus L. | [(https://www.linkedin.com/in/tyruslaceyjr/)](https://www.linkedin.com/in/tyrusl/)
