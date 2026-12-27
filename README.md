@@ -139,6 +139,12 @@ I compared each pickup location against the "No Driver Found' rate (7%). **18 lo
 - **Offer higher payouts to drivers who may be willing to make a further drive** If the supply of drivers cannot be increased, apply more focus on incentivizing current drivers to make a further trip.
 - **Several results are very flat** (similar peak counts every day, near-identical vehicle averages), which can happen with synthetic data.
 
+## Interactive Dashboard
+
+[View the interactive dashboard on Tableau Public](https://public.tableau.com/app/profile/tyrus.lacey/viz/UberCaseStudyDashboard/UberBookingsDashboard)
+
+<img width="1352" height="725" alt="Uber Ride Bookings Dashboard" src="https://github.com/user-attachments/assets/67c91b54-cc85-47e9-a2af-5e651ce1d1dc" />
+
 ```
 
 ## Author
